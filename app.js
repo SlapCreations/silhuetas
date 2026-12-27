@@ -22,7 +22,7 @@
     say(''); name = 'Silhueta_' + (file.name || 'foto').replace(/\.[^.]+$/, '').normalize('NFD').replace(/[^\w-]+/g, '_').slice(0, 40); await setImage(im);
   }
   async function setImage(im) {
-    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, probe = draw(im, iw, ih, 400), drawing = Imagem.isDrawing(probe.data), c = draw(im, iw, ih, drawing ? 1100 : 860);
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, probe = draw(im, iw, ih, 400), drawing = Imagem.isDrawing(probe.data), c = draw(im, iw, ih, drawing ? 1600 : 1400);
     img = im; A = { w: c.width, h: c.height, rgba: c.data, gray: Imagem.gray(c.data), edit: new Uint8Array(c.width * c.height), seed: new Uint8Array(c.width * c.height), mask: null, flow: null, photo: c }; A.drawing = drawing; pl = B = null; touchedH = false; brush = null; view = 'sil';
     setStyle(drawing ? 'desenho' : 'tracos', false); note(); commit();
     $('empty').hidden = true; cv.hidden = false; $('tools').hidden = false; await update();
@@ -33,9 +33,9 @@
     const { w, h, gray, edit, seed } = A, n = w * h, o = new Float32Array(n);
     if (style === 'desenho') { const t = 1 - $('thr').value / 100; for (let i = 0; i < n; i++) o[i] = max(0, min(1, 0.5 + (1 - t - gray[i]) * 1.2)); }
     else {
-      const useMask = style === 'cheia' || $('bg').checked; if (useMask && !A.mask) { A.mask = masks.get(seed) || Imagem.segment(A.rgba, w, h, seed); masks.set(seed, A.mask); }
+      const useMask = style === 'cheia' || $('bg').checked; if (useMask && !A.mask) { A.auto = A.auto || Imagem.segment(A.rgba, w, h, null); A.mask = masks.get(seed) || Imagem.segment(A.rgba, w, h, seed, A.auto); masks.set(seed, A.mask); }
       const M = useMask ? A.mask : null;
-      if (style === 'cheia') for (let i = 0; i < n; i++) o[i] = M[i];
+      if (style === 'cheia') for (let i = 0; i < n; i++) o[i] = M.soft[i];
       else {
         const g = Imagem.normalize(gray, M), sc = max(w, h) / 860 * 1.5; A.flow = A.flow || Imagem.flowLines(gray, w, h, sc);
         const d = $('detail').value / 100, hi = 0.034 * Math.pow(0.16, d), lo = hi * 0.5, b = Imagem.blur(g, w, h, sc * 1.3), dk = $('dark').value / 100, inn = M ? Motor.edt(M.map(v => v ? 0 : 1), w, h).d : null, m = new Uint8Array(n);
@@ -44,7 +44,7 @@
         const minA = (1.2 - d) * 90 * sc; for (let i = 0; i < n; i++) if (m[i] && (pk[L.l[i]] < hi || L.area[L.l[i]] < minA)) m[i] = 0;
         const D = new Uint8Array(n); for (let i = 0; i < n; i++) if ((!M || M[i]) && b[i] < dk) D[i] = 1; const LD = Imagem.labels(D, w, h); for (let i = 0; i < n; i++) if (D[i] && LD.area[LD.l[i]] > 60 * sc * sc) m[i] = 1;
         if (M && $('cont').checked) for (let i = 0; i < n; i++) if (M[i] && inn[i] <= max(2.9, sc * 2)) m[i] = 1;
-        const s = Imagem.blur(Float32Array.from(m), w, h, 0.8); for (let i = 0; i < n; i++) o[i] = s[i];
+        const s = Imagem.blur(Float32Array.from(m), w, h, sc * 0.55); for (let i = 0; i < n; i++) o[i] = s[i];
       }
     }
     for (let i = 0; i < n; i++) if (edit[i]) o[i] = edit[i] === 1 ? 1 : 0;
